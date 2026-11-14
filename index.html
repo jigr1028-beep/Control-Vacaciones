@@ -188,9 +188,10 @@ dialog h3{margin:0 0 12px;color:var(--navy)}
     <div class="frow"><span class="flabel">Área</span><span id="areas" class="frow" style="gap:6px"></span></div>
     <div class="frow"><span class="flabel">Mostrar</span>
       <select id="selTipo" aria-label="Tipo"></select>
-      <input type="search" id="q" name="filtro-persona" autocomplete="off" placeholder="Buscar persona…" aria-label="Buscar persona">
+      <input type="text" id="q" name="bp-7391-x" autocomplete="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" placeholder="Buscar persona…" aria-label="Buscar persona">
       <button class="pill" id="clear">Limpiar filtros</button>
     </div>
+    <div id="fbar" style="display:none;align-items:center;gap:10px;background:#FCE8B2;color:#6B4B00;border-radius:10px;padding:8px 12px;font-weight:600;margin-top:8px"></div>
   </section>
 
 
@@ -494,7 +495,7 @@ function pickDay(){
   if(days.includes(TODAY))S.day=TODAY;
   else{let b=days[0],bn=-1;days.forEach(k=>{const n=outOn(k).length;if(n>bn){bn=n;b=k}});S.day=b}
 }
-function renderAll(){pickDay();syncPeriod();renderCal();renderTL();renderYear();renderRank();renderAlerts();renderNext();renderReg();
+function renderAll(){pickDay();syncPeriod();renderCal();renderTL();renderYear();renderRank();renderAlerts();renderNext();renderReg();updateFbar();
   document.querySelectorAll('#areas .pill').forEach(b=>b.classList.toggle('on',S.areas.has(b.dataset.a)))}
 function setDay(k){S.day=k;renderCal();document.querySelectorAll('.tlc').forEach(c=>c.classList.toggle('sel',c.dataset.k===k))}
 
@@ -509,13 +510,21 @@ document.addEventListener('click',e=>{
 });
 $('#selYear').onchange=e=>{S.year=+e.target.value;S.day=null;renderAll()};
 $('#selTipo').onchange=e=>{S.tipo=e.target.value;renderAll()};
-$('#q').oninput=e=>{S.q=e.target.value.trim();renderAll()};
+let QTYPED=false;['keydown','paste'].forEach(ev=>$('#q').addEventListener(ev,()=>QTYPED=true));
+$('#q').oninput=e=>{if(!QTYPED){e.target.value='';S.q='';return}S.q=e.target.value.trim();renderAll()};
 $('#showAll').onchange=renderTL;
-$('#clear').onclick=()=>{S.areas.clear();S.tipo='Todos';S.q='';S.person=null;$('#q').value='';buildFilters();renderAll()};
+$('#clear').onclick=()=>{S.areas.clear();S.tipo='Todos';S.q='';S.person=null;QTYPED=false;$('#q').value='';buildFilters();renderAll()};
 $('#btnPrint').onclick=()=>window.print();
 $('#btnLoad').onclick=()=>$('#file').click();
 
 
+function updateFbar(){
+  const f=[];if(S.q)f.push('búsqueda "'+S.q+'"');if(S.person)f.push('persona: '+S.person);if(S.areas.size)f.push('área: '+[...S.areas].join(', '));if(S.tipo!=='Todos')f.push('tipo: '+S.tipo.toLowerCase());
+  const b=$('#fbar');if(!b)return;
+  if(!f.length){b.style.display='none';return}
+  b.style.display='flex';b.innerHTML='<span>Filtros activos: '+f.join(' · ').replace(/</g,'&lt;')+'. Por eso puede verse vacío.</span><button class="pill" id="fbarClear" style="margin-left:auto">Quitar filtros</button>';
+  $('#fbarClear').onclick=()=>$('#clear').click();
+}
 function syncPeriod(){
   const ys=[...$('#selYear').options].map(o=>+o.value);
   if(!ys.includes(S.year)){buildFilters();}
@@ -772,7 +781,7 @@ applyTheme();
 (function(){
   const n=P(TODAY);S.year=n.getUTCFullYear();S.month=n.getUTCMonth();
   savePend();prep();buildFilters();updateEdit();renderAll();setSrc();
-  S.q='';$('#q').value='';setTimeout(()=>{if($('#q').value){$('#q').value='';S.q='';renderAll()}},400);
+  S.q='';$('#q').value='';[300,1200,3000].forEach(ms=>setTimeout(()=>{if(!QTYPED&&$('#q').value){$('#q').value='';S.q='';renderAll()}},ms));
   loadRemote();
 })();
 </script>
